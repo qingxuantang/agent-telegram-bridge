@@ -23,7 +23,8 @@ This skill exists in three production-deployed platform overlays, validated end-
 | Parameter | Format | How to obtain |
 |---|---|---|
 | `BOT_TOKEN` | `<digits>:<hash>` (e.g. `123456789:AAH...`) | Create via Telegram `@BotFather /newbot`. **Must be a fresh bot**, never one already in use by another long-poller. |
-| `CLAUDE_OAUTH_TOKEN` | `sk-ant-oat01-...` (Linux/macOS only) | Run `claude setup-token` on a machine with a browser. **Skipped on Windows** — the daemon reuses Desktop App's existing auth. |
+| `CLAUDE_OAUTH_TOKEN` | `sk-ant-oat01-...` (Linux/macOS only) | Mode A (OAuth / subscription): run `claude setup-token` on a machine with a browser. **Skipped on Windows** — the daemon reuses Desktop App's existing auth. See [`references/claude-auth-modes.md`](./references/claude-auth-modes.md). |
+| `ANTHROPIC_API_KEY` | Console API key (Linux/macOS only) | Mode B (metered API key): alternative to the OAuth token — use when the organization has disabled subscription access, or when there is no subscription account. Either via `/login` (stored as `primaryApiKey` in `~/.claude.json`) or an env file read by the launcher. **Never configure both modes on one machine.** See [`references/claude-auth-modes.md`](./references/claude-auth-modes.md). |
 | `USER_TELEGRAM_ID` | digits (optional but recommended) | The operator's Telegram user_id. Obtainable via `@userinfobot` or post-pairing. Used for self-heal notifications on macOS. |
 
 ## Architecture (universal — detail in references)
@@ -62,6 +63,7 @@ Deep dive in [`references/architecture-and-design.md`](./references/architecture
 4. **Do NOT overwrite `~/.claude.json` / `~/.claude/settings.json`**. Many users have pre-existing state (Desktop App's `projects` cache; third-party analytics hooks; custom `mcpServers`). Always merge. The platform overlays do this via Python (Linux/macOS) or PowerShell (Windows).
 5. **Do NOT deploy from mainland-China networks.** Telegram and GitHub are blocked. Use HK / SG / JP / US / EU.
 6. **Do NOT skip the `server.ts` patch** (Step 4b/5b in every overlay) on a deployment that uses Telegram. Without it, every tool call pops an Allow/Deny card in the Telegram client.
+7. **Do NOT leave both authentication modes configured on one machine.** OAuth (`CLAUDE_CODE_OAUTH_TOKEN`) and a Console API key (`ANTHROPIC_API_KEY` or a `/login`-stored `primaryApiKey`) are mutually exclusive — when both are present the OAuth token shadows the key, and if the organization has disabled subscription access the daemon has no working credential at all. One machine, one credential. See [`references/claude-auth-modes.md`](./references/claude-auth-modes.md).
 
 ## Execution
 
@@ -109,6 +111,7 @@ The execution steps in each `platforms/<os>.md` reference these documents for **
 
 | Read this | When you want to understand |
 |---|---|
+| [`references/claude-auth-modes.md`](./references/claude-auth-modes.md) | The two Claude Code authentication modes — OAuth token (subscription) vs Console API key (metered): which to use, why they must never coexist on one machine, how to diagnose a dual-credential conflict, and how to switch modes |
 | [`references/architecture-and-design.md`](./references/architecture-and-design.md) | The bun-as-child-of-claude relationship, why `channelsEnabled` + `--channels` are both required, the server.ts patch rationale, hook design, inbox mover design |
 | [`references/claude-md-rules.md`](./references/claude-md-rules.md) | Both CLAUDE.md rule blocks (channel-routing + no-interactive-select), why both files (`~/CLAUDE.md` and `~/.claude/CLAUDE.md`), idempotent install protocol |
 | [`references/pairing-and-access.md`](./references/pairing-and-access.md) | `/telegram:access pair <code>` + `policy allowlist` flow, access.json structure, re-pairing |

@@ -44,7 +44,7 @@ Every step is wrapped in `$SSH_CMD bash -s << EOF ... EOF`. With `SSH_CMD=""` th
 
 1. **Don't kill yourself.** Do not stop OpenClaw during deploy. Parallel install, not takeover.
 2. **Same Linux user.** Whatever user runs `claude` later must own `~/.claude/`, `~/CLAUDE.md`, `~/start-claude.sh`.
-3. **OAuth token still needs a browser.** Ask the human to run `claude setup-token` on their laptop.
+3. **OAuth token still needs a browser.** Ask the human to run `claude setup-token` on their laptop. (If the deployment uses API-key authentication instead — mode B — no browser step is needed; see [`../references/claude-auth-modes.md`](../references/claude-auth-modes.md).)
 4. **New Telegram bot.** Never reuse the OpenClaw bot — two long-pollers = 409 Conflict.
 5. **Cron / WhatsApp / Slack stay running.** Don't touch other channels.
 
@@ -56,7 +56,7 @@ Every step is wrapped in `$SSH_CMD bash -s << EOF ... EOF`. With `SSH_CMD=""` th
 | `SSH_USER` | string | Default `ubuntu` |
 | `SSH_PORT` | integer | Default `22` |
 | `BOT_TOKEN` | `<digits>:<hash>` | From `@BotFather /newbot`. **Must be a fresh bot**. |
-| `CLAUDE_TOKEN` | `sk-ant-oat01-...` | From `claude setup-token` on a machine with a browser |
+| `CLAUDE_TOKEN` | `sk-ant-oat01-...` | Mode A (OAuth / subscription): from `claude setup-token` on a machine with a browser. For mode B (Console API key) this is not needed — the key comes from `/login` (`primaryApiKey` in `~/.claude.json`) or `ANTHROPIC_API_KEY` in a 0600 env file. **One machine, one credential — never both.** See [`../references/claude-auth-modes.md`](../references/claude-auth-modes.md). |
 
 ## Network check (pre-flight)
 
@@ -156,7 +156,10 @@ json.dump(d, open(p, 'w'), indent=2)
 print(f"OK: patched {p}, preserved {len(d)} keys")
 PY
 
-# Verify auth
+# Verify auth (mode A — OAuth token). For a mode B (API key) deployment,
+# verify with the key instead, e.g. ANTHROPIC_API_KEY='<key>' claude auth
+# status — and make sure no CLAUDE_CODE_OAUTH_TOKEN is exported anywhere
+# (see ../references/claude-auth-modes.md: the two modes must never coexist).
 RESULT=\$(CLAUDE_CODE_OAUTH_TOKEN='${CLAUDE_TOKEN}' claude auth status 2>&1)
 echo "\$RESULT"
 echo "\$RESULT" | grep -q '"loggedIn": true' || { echo "FATAL: Auth failed. Regenerate with: claude setup-token"; exit 1; }
@@ -207,6 +210,10 @@ EOF
 ```bash
 $SSH_CMD bash -s << ENDPLUGIN
 set -e
+# Mode A (OAuth): inject the subscription token into the daemon's env.
+# Mode B (API key) deployments skip this export — the key comes from
+# /login (primaryApiKey) or ANTHROPIC_API_KEY instead. Never export both:
+# see ../references/claude-auth-modes.md.
 export CLAUDE_CODE_OAUTH_TOKEN='${CLAUDE_TOKEN}'
 export PATH="\$HOME/.bun/bin:\$PATH"
 
@@ -281,6 +288,11 @@ set -e
 # --- Launcher with auto-restart loop ---
 cat > ~/start-claude.sh << 'STARTEOF'
 #!/bin/bash
+# Auth mode A (OAuth / subscription): token injected below. Auth mode B
+# (Console API key) deployments DELETE this export line and authenticate
+# via /login (primaryApiKey in ~/.claude.json) or ANTHROPIC_API_KEY from a
+# 0600 env file instead. The two modes must never coexist on one machine —
+# see skills/deploy-telegram/references/claude-auth-modes.md.
 export CLAUDE_CODE_OAUTH_TOKEN='${CLAUDE_TOKEN}'
 export TELEGRAM_BOT_TOKEN='${BOT_TOKEN}'
 export PATH="\$HOME/.bun/bin:\$PATH"

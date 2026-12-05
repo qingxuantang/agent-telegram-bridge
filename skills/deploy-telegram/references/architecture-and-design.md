@@ -158,7 +158,7 @@ Every platform writes the same logical artifacts, just at platform-canonical pat
 ## What's intentionally NOT in this skill
 
 - **Telegram bot creation** — must come from `@BotFather`, human-only step
-- **OAuth token generation** — `claude setup-token` requires an interactive browser; skill instructs the human to run it on a machine with a browser and paste back the token
+- **OAuth token generation** — `claude setup-token` requires an interactive browser; skill instructs the human to run it on a machine with a browser and paste back the token. (The Console API key alternative — mode B — is covered in [`claude-auth-modes.md`](./claude-auth-modes.md); the two modes must never be configured on the same machine.)
 - **CLAUDE.md project content** — the skill only appends two universal rule blocks (see [`claude-md-rules.md`](./claude-md-rules.md)); your project personality / instructions are your own
 - **User pairing** — `/telegram:access pair <code>` requires the human's Telegram client to fetch a code first; the skill prepares the command but the human runs it
 

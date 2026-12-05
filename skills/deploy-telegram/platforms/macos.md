@@ -28,7 +28,8 @@ In addition to the universal do-not list in [`../SKILL.md`](../SKILL.md):
 | Variable | Format | Notes |
 |---|---|---|
 | `BOT_TOKEN` | `<digits>:<hash>` | From `@BotFather /newbot`. **Must be a fresh bot**. |
-| `CLAUDE_OAUTH_TOKEN` | `sk-ant-oat01-...` | From `claude setup-token` (browser-based; can run on any Mac and paste back) |
+| `CLAUDE_OAUTH_TOKEN` | `sk-ant-oat01-...` | Mode A (OAuth / subscription): from `claude setup-token` (browser-based; can run on any Mac and paste back) |
+| `ANTHROPIC_API_KEY` | Console API key | Mode B (metered API key): alternative to the OAuth token — use when the organization has disabled subscription access, or when there is no subscription account. Either via `/login` (stored as `primaryApiKey` in `~/.claude.json`) or an env file read by the launcher. **Never configure both modes on one machine.** See [`../references/claude-auth-modes.md`](../references/claude-auth-modes.md). |
 | `USER_TELEGRAM_ID` | digits | Telegram user_id; obtainable via `@userinfobot` or post-pairing |
 
 Optional:
@@ -179,6 +180,10 @@ PY
 ```bash
 cd ~
 
+# Mode A (OAuth): inject the subscription token. Mode B (API key)
+# deployments skip this export — the key comes from /login (primaryApiKey)
+# or ANTHROPIC_API_KEY instead. Never export both: see
+# ../references/claude-auth-modes.md.
 export CLAUDE_CODE_OAUTH_TOKEN='__CLAUDE_OAUTH_TOKEN__'   # substitute the actual token
 export PATH="$HOME/.bun/bin:$HOME/.npm-global/bin:$PATH"
 
@@ -243,6 +248,13 @@ The inner loop. Includes **self-healing for CC auto-update breakage** — when C
 ```bash
 cat > ~/start-claude.sh << 'STARTEOF'
 #!/bin/bash
+# Auth mode A (OAuth / subscription): token injected below. Auth mode B
+# (Console API key) deployments DELETE this export line and authenticate
+# via /login (primaryApiKey in ~/.claude.json) or ANTHROPIC_API_KEY from a
+# 0600 env file instead. The two modes must never coexist on one machine —
+# see skills/deploy-telegram/references/claude-auth-modes.md. If the
+# launchd plist also injects environment variables, check it too: every
+# injection point must be clean.
 export CLAUDE_CODE_OAUTH_TOKEN='__CLAUDE_OAUTH_TOKEN__'
 export TELEGRAM_BOT_TOKEN='__BOT_TOKEN__'
 export PATH="$HOME/.bun/bin:$HOME/.npm-global/bin:/opt/homebrew/bin:$PATH"

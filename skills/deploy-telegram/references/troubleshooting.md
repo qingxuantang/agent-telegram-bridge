@@ -254,6 +254,39 @@ This is the **long-session drift** failure (see [`post-deploy-hardening.md`](./p
 
 ---
 
+## Symptom: pane warns `Both CLAUDE_CODE_OAUTH_TOKEN and /login managed key set`
+
+On daemon start the pane shows:
+
+```text
+Both CLAUDE_CODE_OAUTH_TOKEN and /login managed key set · auth may not work as expected
+```
+
+**What it is**: two credentials are configured on the same machine — an
+OAuth token in the process environment (injected by the launcher) and a
+Console API key stored via `/login` (`primaryApiKey` in `~/.claude.json`).
+The environment variable's OAuth token shadows the stored key, so the key
+is unreachable — and if the organization has also disabled subscription
+access, the OAuth path fails too and the daemon has no working credential
+at all.
+
+**Diagnose** (variable names only — never print a credential value):
+
+1. Process environment: Linux/macOS `tr '\0' '\n' < /proc/<pid>/environ | grep -E 'CLAUDE_CODE_OAUTH_TOKEN|ANTHROPIC_API_KEY'`; Windows: inspect the Scheduled Task / launcher environment; Docker: `docker exec <container> printenv`.
+2. Field presence: check whether `primaryApiKey` exists in `~/.claude.json` (Windows: `%USERPROFILE%\.claude.json`).
+
+Both hit → dual-credential conflict confirmed.
+
+**Fix**: pick one mode and remove the other — full steps in
+[`claude-auth-modes.md`](./claude-auth-modes.md) ("Switching modes"). In
+short: stop the daemon, delete the `export CLAUDE_CODE_OAUTH_TOKEN=...`
+line from the launcher (every injection point — launcher, launchd plist,
+Task, `entrypoint.sh`), confirm a key is stored, restart, and restart
+once more to prove the conflict does not come back. Do **not** just unset
+the variable in the running process — the next restart re-injects it.
+
+---
+
 ## Symptom: subscription access disabled after a restart (`oauth_org_not_allowed`)
 
 The daemon was working, then after a restart (scheduled or manual) the
@@ -301,7 +334,11 @@ cure.
   settings have no Organization/Admin section, and the Console
   organization exposes no subscription-access switch for Claude Code.
 - Switch the daemon to API-key authentication instead of the
-  subscription (OAuth) login.
+  subscription (OAuth) login. Full mode comparison, diagnosis, and
+  switching steps: [`claude-auth-modes.md`](./claude-auth-modes.md).
+  **Check for a dual-credential conflict first** — if the launcher still
+  exports `CLAUDE_CODE_OAUTH_TOKEN`, the stored key is shadowed and the
+  switch silently does nothing (see the symptom above).
 
 ### What does NOT help
 

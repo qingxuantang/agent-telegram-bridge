@@ -182,7 +182,11 @@ restart is **no longer recommended** — on subscription-authenticated
 deployments every restart re-fetches the remote organization policy and
 a refused fetch (403, `oauth_org_not_allowed`) silences the bot until a
 human re-logs in (see [`troubleshooting.md`](./troubleshooting.md),
-"subscription access disabled after restart"). Restart remains only the
+"subscription access disabled after restart"). If the organization has
+disabled subscription access outright, the durable fix is switching the
+daemon to API-key authentication — see
+[`claude-auth-modes.md`](./claude-auth-modes.md) — not repeated re-logins.
+Restart remains only the
 fallback for deployments where rotation is not installed. Note this also
 interacts with §8: `/clear` cannot be triggered from Telegram, so the
 monitor must drive it through `tmux send-keys`.

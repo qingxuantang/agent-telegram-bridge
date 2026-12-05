@@ -66,7 +66,9 @@ have no Organization/Admin section, and the Anthropic Console organization
 (individual or Team) has no subscription-access switch for Claude Code —
 its Claude Code settings expose only Fast mode and Dynamic workflows.
 The block must be lifted server-side (Anthropic Support) or avoided by
-authenticating with an API key instead.
+authenticating with an API key instead (see
+[`claude-auth-modes.md`](./claude-auth-modes.md) for the two modes, the
+dual-credential conflict, and the switching steps).
 
 ### 1.4 Why this matters for this repo
 

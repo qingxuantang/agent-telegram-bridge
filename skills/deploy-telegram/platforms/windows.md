@@ -27,7 +27,7 @@ In addition to the universal do-not list in [`../SKILL.md`](../SKILL.md):
 1. **Do NOT write `settings.json` / `.env` / `.claude.json` with `Out-File -Encoding utf8`** — PowerShell adds a UTF-8 BOM that the Telegram plugin's `^(\w+)=(.*)$` regex won't match. Use `[System.IO.File]::WriteAllText(path, content, [System.Text.UTF8Encoding]::new($false))`.
 2. **Do NOT store hook command paths with backslashes** in `settings.json`. Claude Code routes hook commands through MSYS `/usr/bin/bash`, which strips `\` as escape chars. Use forward slashes: `C:/Users/...`.
 3. **Do NOT use `ConvertTo-Json` to overwrite `settings.json`** — most users have pre-existing hooks (analytics tools, custom workflows, etc.). Always read + merge + write.
-4. **Do NOT commit `start-claude.ps1` to git** — it contains the OAuth token if Step 2's auth check failed and you fell back to an explicit token.
+4. **Do NOT commit `start-claude.ps1` to git** — it contains the OAuth token (or API key) if Step 2's auth check failed and you fell back to an explicit credential.
 
 ## Required inputs
 
@@ -36,7 +36,8 @@ In addition to the universal do-not list in [`../SKILL.md`](../SKILL.md):
 | `$env:BOT_TOKEN` | `<digits>:<hash>` | From `@BotFather /newbot`. **Must be a fresh bot**. |
 
 Optional (only if Step 2's auth check fails):
-| `$env:CLAUDE_CODE_OAUTH_TOKEN` | `sk-ant-oat01-...` | From `claude setup-token` in a separate cmd window |
+| `$env:CLAUDE_CODE_OAUTH_TOKEN` | `sk-ant-oat01-...` | Mode A (OAuth / subscription): from `claude setup-token` in a separate cmd window |
+| `$env:ANTHROPIC_API_KEY` | Console API key | Mode B (metered API key): alternative when the organization has disabled subscription access, or when there is no subscription account. Set **one** of the two variables, never both — see [`../references/claude-auth-modes.md`](../references/claude-auth-modes.md). |
 
 Auto-detected:
 | `$env:CLAUDE_EXE` | absolute path | Newest `claude.exe` under `%APPDATA%\Claude\claude-code\` (as of 2026-10 nested as `<version>\<hash>\claude.exe`; resolved recursively) |
@@ -122,6 +123,11 @@ Bundled CLI does not see Desktop app auth. You must:
      `$env:CLAUDE_CODE_OAUTH_TOKEN = '<paste>'`
   5. Re-run Step 2
 "@
+    # Alternative: if the organization has disabled subscription access
+    # (or there is no subscription account), use a Console API key instead
+    # of the OAuth token — mode B in ../references/claude-auth-modes.md.
+    # Set $env:ANTHROPIC_API_KEY (or log in via /login in the Desktop App
+    # and choose Console). Never set both credentials on one machine.
 }
 ```
 
